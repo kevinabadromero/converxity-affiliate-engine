@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Sesiones de Shopify (manejado por el adapter) ──────────────────
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+}
+
+// ─── Modelo de negocio ──────────────────────────────────────────────
+model Shop {
+  id             String           @id @default(cuid())
+  domain         String           @unique
+  installedAt    DateTime         @default(now())
+  uninstalledAt  DateTime?
+
+  subscriptionId String?
+  cappedAmount   Decimal?
+
+  affiliates       Affiliate[]
+  sales            Sale[]
+  processedEvents  ProcessedEvent[]
+  webhookEvents    WebhookEvent[]
+
+  @@index([domain])
+}
+
+model Affiliate {
+  id             String   @id @default(cuid())
+  shopId         String
+  shop           Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  code           String
+  name           String
+  commissionRate Decimal
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  sales Sale[]
+
+  @@unique([shopId, code])
+  @@index([shopId, active])
+}
+
+model Sale {
+  id                  String     @id @default(cuid())
+  shopId              String
+  shop                Shop       @relation(fields: [shopId], references: [id])
+  affiliateId         String
+  affiliate           Affiliate  @relation(fields: [affiliateId], references: [id])
+
+  shopifyOrderId      String
+  orderTotal          Decimal
+  currency            String
+  affiliateCommission Decimal
+  appServiceFee       Decimal
+  usageRecordId       String?
+  status              SaleStatus @default(PENDING)
+
+  occurredAt          DateTime
+  createdAt           DateTime   @default(now())
+  billedAt            DateTime?
+
+  @@unique([shopId, shopifyOrderId])
+  @@index([shopId, occurredAt])
+  @@index([affiliateId, occurredAt])
+  @@index([status])
+}
+
+enum SaleStatus {
+  PENDING
+  BILLED
+  FAILED
+}
+
+model ProcessedEvent {
+  id          String   @id
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id])
+  processedAt DateTime @default(now())
+
+  @@index([processedAt])
+}
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id])
+  topic       String
+  payloadHash String
+  receivedAt  DateTime @default(now())
+
+  @@unique([shopId, topic, payloadHash])
+  @@index([shopId, topic])
+}
