@@ -1,0 +1,26 @@
+name = "affiliate-pixel"
+type = "web_pixel_extension"
+uid = "a8c27daf-4a0c-7bd4-96a0-311fb5cad2fe91eb4372"
+
+runtime_context = "strict"
+
+[build]
+path = "dist/affiliate-pixel.js"
+
+[customer_privacy]
+analytics = true
+marketing = false
+preferences = false
+sale_of_data = "disabled"
+
+[settings]
+type = "object"
+
+[settings.fields.endpoint]
+name = "endpoint"
+description = "Public URL of the backend that receives conversion events."
+type = "single_line_text_field"
+validations = [
+  { name = "min", value = "1" }
+]
+

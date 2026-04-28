@@ -1,0 +1,30 @@
+{% comment %}
+  Affiliate Tracker — captures ?ref=CODE from URL and persists to localStorage.
+  Add this block to the theme's main layout (theme.liquid) so it loads on every page.
+{% endcomment %}
+
+<script>
+  (function () {
+    try {
+      var url = new URL(window.location.href);
+      var ref = url.searchParams.get('ref');
+      if (ref) {
+        var clean = String(ref).toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 50);
+        if (clean.length >= 1) {
+          localStorage.setItem('converxity_affiliate_code', clean);
+          localStorage.setItem('converxity_affiliate_captured_at', String(Date.now()));
+        }
+      }
+    } catch (e) {
+      // silently fail — never break storefront UX
+    }
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Affiliate Tracker",
+  "target": "head",
+  "settings": []
+}
+{% endschema %}
